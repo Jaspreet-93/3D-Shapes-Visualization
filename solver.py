@@ -2,8 +2,14 @@ import math
 
 # Shape formulas + results
 def calculate(shape, val1=0, val2=0, val3=0):
+    def _validate(*values):
+        for v in values:
+            if not math.isfinite(v) or v <= 0:
+                raise ValueError("All required dimensions must be positive numbers.")
+
     if shape == "Cube":
-        a = val1
+        a = float(val1)
+        _validate(a)
         return {
             "formula": "V = a³ | SA = 6a²",
             "volume": a**3,
@@ -12,7 +18,8 @@ def calculate(shape, val1=0, val2=0, val3=0):
         }
 
     elif shape == "Sphere":
-        r = val1
+        r = float(val1)
+        _validate(r)
         return {
             "formula": "V = 4/3 π r³ | SA = 4π r²",
             "volume": (4/3) * math.pi * r**3,
@@ -21,7 +28,8 @@ def calculate(shape, val1=0, val2=0, val3=0):
         }
 
     elif shape == "Cylinder":
-        r, h = val1, val2
+        r, h = float(val1), float(val2)
+        _validate(r, h)
         return {
             "formula": "V = πr²h | SA = 2πr(h+r)",
             "volume": math.pi * r**2 * h,
@@ -30,7 +38,8 @@ def calculate(shape, val1=0, val2=0, val3=0):
         }
 
     elif shape == "Cone":
-        r, h = val1, val2
+        r, h = float(val1), float(val2)
+        _validate(r, h)
         l = math.sqrt(r**2 + h**2)
         return {
             "formula": "V = 1/3 πr²h | SA = πr(r+l)",
@@ -40,7 +49,8 @@ def calculate(shape, val1=0, val2=0, val3=0):
         }
 
     elif shape == "Square Pyramid":
-        a, h = val1, val2
+        a, h = float(val1), float(val2)
+        _validate(a, h)
         l = math.sqrt((a/2)**2 + h**2)
         return {
             "formula": "V = 1/3 a²h | SA = a² + 2al",
@@ -50,16 +60,18 @@ def calculate(shape, val1=0, val2=0, val3=0):
         }
 
     elif shape == "Rectangular Prism":
-        l, w, h = val1, val2, val3
+        l, h, w = float(val1), float(val2), float(val3)
+        _validate(l, h, w)
         return {
-            "formula": "V = lwh | SA = 2(lw+wh+lh)",
-            "volume": l * w * h,
-            "surface": 2*(l*w + w*h + l*h),
+            "formula": "V = lhw | SA = 2(lh+hw+lw)",
+            "volume": l * h * w,
+            "surface": 2*(l*h + h*w + l*w),
             "example": "Bricks, Boxes"
         }
 
     elif shape == "Hemisphere":
-        r = val1
+        r = float(val1)
+        _validate(r)
         return {
             "formula": "V = 2/3 π r³ | SA = 3π r²",
             "volume": (2/3) * math.pi * r**3,

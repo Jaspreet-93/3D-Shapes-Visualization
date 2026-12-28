@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Shapes Explorer &amp; Solver</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-grad: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+                 radial-gradient(circle at 85% 90%, rgba(129, 140, 248, 0.14), transparent 40%),
+                 #0b1120;
+      --surface: rgba(15, 23, 42, 0.86);
+      --surface-solid: #0f172a;
+      --surface-alt: rgba(30, 41, 59, 0.72);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.34);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-2: #6366f1;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --danger-bg: rgba(127, 29, 29, 0.35);
+      --canvas-bg: radial-gradient(circle at 50% 38%, #1e293b 0%, #0b1120 78%);
+      --grid-line: rgba(148, 163, 184, 0.16);
+      --shadow: 0 18px 42px rgba(2, 6, 23, 0.48);
+      --wire: rgba(255, 255, 255, 0.22);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-grad: radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.12), transparent 38%),
+                 radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.12), transparent 42%),
+                 #f1f5f9;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #dbe3ee;
+      --border-strong: #b6c4d8;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-2: #4f46e5;
+      --accent: #0284c7;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --canvas-bg: radial-gradient(circle at 50% 38%, #ffffff 0%, #e2e8f0 95%);
+      --grid-line: rgba(100, 116, 139, 0.22);
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
+      --wire: rgba(15, 23, 42, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.25s ease, color 0.2s ease;
+    }
+
+    header {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-status {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      padding: 18px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .shape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .shape-btn {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .shape-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .shape-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .shape-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+    }
+
+    .shape-btn.active svg { opacity: 1; }
+
+    .shape-btn:last-child:nth-child(odd) {
+      grid-column: span 2;
+      justify-content: center;
+    }
+
+    .inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .field {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field input[type="number"] {
+      width: 78px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-solid);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: right;
+      outline: none;
+    }
+
+    .field input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .appearance-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .swatch-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .color-dot:hover { transform: scale(1.15); }
+    .color-dot.active { border-color: #fff; box-shadow: 0 0 0 2px var(--primary); }
+
+    input[type="color"] {
+      width: 28px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary, .btn-secondary {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover { border-color: var(--border-strong); }
+
+    .error-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .results-card {
+      background: linear-gradient(160deg, var(--surface-alt), rgba(59, 130, 246, 0.08));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .results-card h2 {
+      margin: 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      display: inline-block;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .formula {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--accent);
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric {
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .metric .label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric .value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .example {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .viewport-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 580px;
+    }
+
+    .toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tool-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tool-btn:hover { border-color: var(--accent); }
+
+    .tool-btn.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--primary);
+      color: var(--accent);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 460px;
+      background: var(--canvas-bg);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      cursor: grab;
+    }
+
+    canvas:active { cursor: grabbing; }
+
+    .hud {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      pointer-events: none;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-chip {
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--muted);
+    }
+
+    .controls-bar {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    kbd {
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.72rem;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { max-height: none; }
+      .viewport-panel { min-height: 480px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/>
+          <path d="M3 7l9 5 9-5M12 12v10"/>
+        </svg>
+      </div>
+      <div>
+        <h1>3D Shapes Explorer Studio</h1>
+        <div class="subtitle">Interactive geometry lab · Real-time formulas &amp; 3D manipulation</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span class="pill-status"><span class="status-dot"></span><span id="statusBadge">Ready</span></span>
+      <button class="tool-btn" id="themeBtn" type="button">Light Mode</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel sidebar">
+      <div>
+        <p class="section-title">Choose Shape</p>
+        <div class="shape-grid" id="shapeGrid"></div>
+      </div>
+
+      <div>
+        <p class="section-title">Dimensions (Drag for Live Preview)</p>
+        <div class="inputs" id="inputsContainer"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-top" style="margin-bottom: 8px;">
+          <label>Appearance</label>
+          <span class="subtitle" id="opacityLabel">Opacity 95%</span>
+        </div>
+        <div class="appearance-row" style="margin-bottom: 8px;">
+          <div class="swatch-list" id="swatchList"></div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input type="color" id="colorPicker" value="#3b82f6" title="Custom color" />
+            <button class="tool-btn" id="recolorBtn" type="button">Shuffle</button>
+          </div>
+        </div>
+        <input type="range" id="opacitySlider" min="0.25" max="1" step="0.05" value="0.95" />
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="solveBtn" type="button">Calculate &amp; Apply</button>
+        <button class="btn-secondary" id="resetBtn" type="button">Clear</button>
+      </div>
+
+      <div class="error-box" id="errorBox" role="alert"></div>
+
+      <section class="results-card" id="resultsCard">
+        <h2>
+          <span class="swatch" id="colorSwatch"></span>
+          <span id="resShape">Cube</span>
+        </h2>
+        <div class="formula" id="resFormula">V = a³ | SA = 6a²</div>
+        <div class="metric-row">
+          <div class="metric">
+            <div class="label">Volume</div>
+            <div class="value" id="resVolume">-</div>
+          </div>
+          <div class="metric">
+            <div class="label">Surface Area</div>
+            <div class="value" id="resSurface">-</div>
+          </div>
+        </div>
+        <div class="example"><strong>Real-world:</strong> <span id="resExample">-</span></div>
+      </section>
+    </aside>
+
+    <section class="panel viewport-panel">
+      <div class="toolbar">
+        <div class="toggle-group">
+          <button class="tool-btn active" id="toggleWire" type="button">Wireframe</button>
+          <button class="tool-btn active" id="toggleAxes" type="button">Axes &amp; Grid</button>
+          <button class="tool-btn active" id="toggleAutoRotate" type="button">Auto-Rotate</button>
+        </div>
+        <div class="toggle-group">
+          <button class="tool-btn" data-view="iso" type="button">Iso</button>
+          <button class="tool-btn" data-view="front" type="button">Front</button>
+          <button class="tool-btn" data-view="top" type="button">Top</button>
+          <button class="tool-btn" data-view="side" type="button">Side</button>
+          <button class="tool-btn" id="resetViewBtn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="hud">
+          <span class="hud-chip" id="hudPos">Pos: (0.0, 0.0, 0.0)</span>
+          <span class="hud-chip" id="hudZoom">Zoom: 100%</span>
+        </div>
+        <canvas id="sceneCanvas" tabindex="0" aria-label="Interactive 3D Shape Canvas"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <span><strong>Mouse:</strong> Left-drag rotate · Scroll zoom · Right-drag pan</span>
+        <span><strong>Move:</strong> <kbd>A</kbd>/<kbd>D</kbd> X · <kbd>R</kbd>/<kbd>F</kbd> Y · <kbd>W</kbd>/<kbd>S</kbd> Z · <kbd>Shift</kbd> fast · <kbd>Space</kbd> center</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SHAPE_META = {{ shape_meta | tojson }};
+    const shapeNames = Object.keys(SHAPE_META);
+    const PRESET_COLORS = ["#3b82f6", "#8b5cf6", "#06b6d4", "#10b981", "#f59e0b", "#ec4899"];
+
+    const SHAPE_ICONS = {
+      "Cube": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5L12 12l8-4.5M12 12v9"/></svg>',
+      "Sphere": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3.2"/><path d="M12 3.5c2.2 2.4 2.2 14.6 0 17"/></svg>',
+      "Cylinder": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6"/></svg>',
+      "Cone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3L4.5 18.2c0 1.5 3.36 2.8 7.5 2.8s7.5-1.3 7.5-2.8L12 3z"/><path d="M4.5 18.2c0-1.5 3.36-2.8 7.5-2.8s7.5 1.3 7.5 2.8" opacity=".45"/></svg>',
+      "Square Pyramid": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3L3.5 16.5 12 21l8.5-4.5L12 3z"/><path d="M12 3v18"/></svg>',
+      "Rectangular Prism": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l6-3h12l-6 3H3z"/><path d="M3 8v10h12V8M21 5v10l-6 3"/></svg>',
+      "Hemisphere": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 15a8.5 8.5 0 0 1 17 0"/><ellipse cx="12" cy="15" rx="8.5" ry="3"/></svg>',
+    };
+
+    const shapeGrid = document.getElementById("shapeGrid");
+    const inputsContainer = document.getElementById("inputsContainer");
+    const swatchList = document.getElementById("swatchList");
+    const colorPicker = document.getElementById("colorPicker");
+    const opacitySlider = document.getElementById("opacitySlider");
+    const opacityLabel = document.getElementById("opacityLabel");
+    const errorBox = document.getElementById("errorBox");
+    const solveBtn = document.getElementById("solveBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const themeBtn = document.getElementById("themeBtn");
+    const hudPos = document.getElementById("hudPos");
+    const hudZoom = document.getElementById("hudZoom");
+    const canvas = document.getElementById("sceneCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const toggleWire = document.getElementById("toggleWire");
+    const toggleAxes = document.getElementById("toggleAxes");
+    const toggleAutoRotate = document.getElementById("toggleAutoRotate");
+    const recolorBtn = document.getElementById("recolorBtn");
+    const resetViewBtn = document.getElementById("resetViewBtn");
+
+    let currentShape = "Cube";
+    let showWire = true;
+    let showAxes = true;
+    let autoRotate = true;
+    let shapeColor = "#3b82f6";
+    let shapeOpacity = 0.95;
+
+    let yaw = -0.68, pitch = 0.44, zoom = 1.0, panX = 0, panY = 0;
+    let targetYaw = null, targetPitch = null;
+    let objPos = { x: 0, y: 0, z: 0 };
+    let baseRadius = 3;
+    let mesh = { vertices: [], faces: [] };
+    let dragging = false, dragMode = "rotate", lastX = 0, lastY = 0;
+    let solveTimer = null;
+
+    const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+    const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+    const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+    const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+    const norm = (v) => { const m = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x / m, y: v.y / m, z: v.z / m }; };
+
+    function orientOutward(vertices, face, ref) {
+      const a = vertices[face[0]], b = vertices[face[1]], c = vertices[face[2]];
+      const n = cross(sub(b, a), sub(c, a));
+      const centroid = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, z: (a.z + b.z + c.z) / 3 };
+      return dot(n, sub(centroid, ref)) < 0 ? [face[0], face[2], face[1]] : face;
+    }
+
+    function addQuad(v, f, i0, i1, i2, i3, ref) {
+      f.push(orientOutward(v, [i0, i1, i2], ref));
+      f.push(orientOutward(v, [i0, i2, i3], ref));
+    }
+
+    function buildBox(l, h, w) {
+      const hx = l / 2, hy = h / 2, hz = w / 2;
+      const v = [
+        { x: -hx, y: -hy, z: -hz }, { x: hx, y: -hy, z: -hz }, { x: hx, y: hy, z: -hz }, { x: -hx, y: hy, z: -hz },
+        { x: -hx, y: -hy, z: hz }, { x: hx, y: -hy, z: hz }, { x: hx, y: hy, z: hz }, { x: -hx, y: hy, z: hz },
+      ];
+      const f = [], c = { x: 0, y: 0, z: 0 };
+      addQuad(v, f, 0, 1, 2, 3, c); addQuad(v, f, 4, 5, 6, 7, c);
+      addQuad(v, f, 0, 1, 5, 4, c); addQuad(v, f, 2, 3, 7, 6, c);
+      addQuad(v, f, 0, 3, 7, 4, c); addQuad(v, f, 1, 2, 6, 5, c);
+      return { vertices: v, faces: f };
+    }
+
+    function buildPyramid(a, h) {
+      const hs = a / 2, hy = h / 2;
+      const v = [
+        { x: -hs, y: -hy, z: -hs }, { x: hs, y: -hy, z: -hs },
+        { x: hs, y: -hy, z: hs }, { x: -hs, y: -hy, z: hs },
+        { x: 0, y: hy, z: 0 },
+      ];
+      const f = [], c = { x: 0, y: -hy * 0.5, z: 0 };
+      addQuad(v, f, 0, 1, 2, 3, c);
+      for (let i = 0; i < 4; i++) f.push(orientOutward(v, [i, (i + 1) % 4, 4], c));
+      return { vertices: v, faces: f };
+    }
+
+    function buildCylinder(r, h, segs = 36) {
+      const hy = h / 2, v = [{ x: 0, y: -hy, z: 0 }, { x: 0, y: hy, z: 0 }], f = [], c = { x: 0, y: 0, z: 0 };
+      const b0 = 2;
+      for (let i = 0; i < segs; i++) { const a = (i / segs) * Math.PI * 2; v.push({ x: r * Math.cos(a), y: -hy, z: r * Math.sin(a) }); }
+      const t0 = v.length;
+      for (let i = 0; i < segs; i++) { const a = (i / segs) * Math.PI * 2; v.push({ x: r * Math.cos(a), y: hy, z: r * Math.sin(a) }); }
+      for (let i = 0; i < segs; i++) {
+        const n = (i + 1) % segs;
+        addQuad(v, f, b0 + i, b0 + n, t0 + n, t0 + i, c);
+        f.push(orientOutward(v, [0, b0 + n, b0 + i], c));
+        f.push(orientOutward(v, [1, t0 + i, t0 + n], c));
+      }
+      return { vertices: v, faces: f };
+    }
+
+    function buildCone(r, h, segs = 36) {
+      const hy = h / 2, v = [{ x: 0, y: -hy, z: 0 }, { x: 0, y: hy, z: 0 }], f = [], c = { x: 0, y: -hy * 0.4, z: 0 };
+      const r0 = 2;
+      for (let i = 0; i < segs; i++) { const a = (i / segs) * Math.PI * 2; v.push({ x: r * Math.cos(a), y: -hy, z: r * Math.sin(a) }); }
+      for (let i = 0; i < segs; i++) {
+        const n = (i + 1) % segs;
+        f.push(orientOutward(v, [r0 + i, r0 + n, 1], c));
+        f.push(orientOutward(v, [0, r0 + n, r0 + i], c));
+      }
+      return { vertices: v, faces: f };
+    }
+
+    function buildSphere(r, latSteps = 18, lonSteps = 30) {
+      const v = [], f = [], c = { x: 0, y: 0, z: 0 };
+      for (let i = 0; i <= latSteps; i++) {
+        const phi = (i / latSteps) * Math.PI, y = r * Math.cos(phi), rr = r * Math.sin(phi);
+        for (let j = 0; j < lonSteps; j++) {
+          const th = (j / lonSteps) * Math.PI * 2;
+          v.push({ x: rr * Math.cos(th), y, z: rr * Math.sin(th) });
+        }
+      }
+      for (let i = 0; i < latSteps; i++) {
+        for (let j = 0; j < lonSteps; j++) {
+          const nj = (j + 1) % lonSteps;
+          const a = i * lonSteps + j, b = i * lonSteps + nj, d = (i + 1) * lonSteps + j, e = (i + 1) * lonSteps + nj;
+          if (i > 0) f.push(orientOutward(v, [a, b, e], c));
+          if (i < latSteps - 1) f.push(orientOutward(v, [a, e, d], c));
+        }
+      }
+      return { vertices: v, faces: f };
+    }
+
+    function buildHemisphere(r, latSteps = 14, lonSteps = 30) {
+      const yShift = -r * 0.35, v = [{ x: 0, y: yShift, z: 0 }], f = [], d0 = 1;
+      for (let i = 0; i <= latSteps; i++) {
+        const phi = (i / latSteps) * (Math.PI / 2), y = r * Math.cos(phi) + yShift, rr = r * Math.sin(phi);
+        for (let j = 0; j < lonSteps; j++) {
+          const th = (j / lonSteps) * Math.PI * 2;
+          v.push({ x: rr * Math.cos(th), y, z: rr * Math.sin(th) });
+        }
+      }
+      const ref = { x: 0, y: yShift + r * 0.2, z: 0 };
+      for (let i = 0; i < latSteps; i++) {
+        for (let j = 0; j < lonSteps; j++) {
+          const nj = (j + 1) % lonSteps;
+          const a = d0 + i * lonSteps + j, b = d0 + i * lonSteps + nj, d = d0 + (i + 1) * lonSteps + j, e = d0 + (i + 1) * lonSteps + nj;
+          if (i > 0) f.push(orientOutward(v, [a, b, e], ref));
+          f.push(orientOutward(v, [a, e, d], ref));
+        }
+      }
+      const eq = d0 + latSteps * lonSteps;
+      for (let j = 0; j < lonSteps; j++) f.push(orientOutward(v, [0, eq + ((j + 1) % lonSteps), eq + j], ref));
+      return { vertices: v, faces: f };
+    }
+
+    function buildShapeMesh(shape, vals) {
+      let built;
+      if (shape === "Cube") built = buildBox(vals[0], vals[0], vals[0]);
+      else if (shape === "Rectangular Prism") built = buildBox(vals[0], vals[1], vals[2]);
+      else if (shape === "Square Pyramid") built = buildPyramid(vals[0], vals[1]);
+      else if (shape === "Cylinder") built = buildCylinder(vals[0], vals[1]);
+      else if (shape === "Cone") built = buildCone(vals[0], vals[1]);
+      else if (shape === "Sphere") built = buildSphere(vals[0]);
+      else if (shape === "Hemisphere") built = buildHemisphere(vals[0]);
+      else built = buildBox(2, 2, 2);
+
+      let maxR = 0.001;
+      for (const p of built.vertices) maxR = Math.max(maxR, Math.hypot(p.x, p.y, p.z));
+      baseRadius = maxR;
+      mesh = built;
+    }
+
+    function hexToRgb(hex) {
+      const c = hex.replace("#", "");
+      return { r: parseInt(c.slice(0, 2), 16), g: parseInt(c.slice(2, 4), 16), b: parseInt(c.slice(4, 6), 16) };
+    }
+
+    function setColor(hex) {
+      shapeColor = hex;
+      colorPicker.value = hex;
+      document.getElementById("colorSwatch").style.background = hex;
+      document.querySelectorAll(".color-dot").forEach((el) => {
+        el.classList.toggle("active", el.dataset.color.toLowerCase() === hex.toLowerCase());
+      });
+    }
+
+    function randomHex() {
+      const ch = () => (60 + Math.floor(Math.random() * 170)).toString(16).padStart(2, "0");
+      return `#${ch()}${ch()}${ch()}`;
+    }
+
+    function transformPoint(p, width, height) {
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const x1 = p.x * cosY - p.z * sinY;
+      const z1 = p.x * sinY + p.z * cosY;
+      const y2 = p.y * cosP - z1 * sinP;
+      const z2 = p.y * sinP + z1 * cosP;
+      const camDist = baseRadius * 3.8 / zoom;
+      const depth = camDist + z2;
+      const fov = Math.min(width, height) * 1.12;
+      const scale = fov / Math.max(depth, 0.25);
+      return { x: width / 2 + panX + x1 * scale, y: height / 2 + panY - y2 * scale, z: z2, vx: x1, vy: y2, vz: z2 };
+    }
+
+    function drawLine3D(a, b, width, height, color, lw = 1) {
+      const pa = transformPoint(a, width, height);
+      const pb = transformPoint(b, width, height);
+      if (pa.z < -baseRadius * 3.5 || pb.z < -baseRadius * 3.5) return;
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    }
+
+    function render() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(100, Math.floor(rect.width));
+      const height = Math.max(100, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const gridCol = getComputedStyle(document.documentElement).getPropertyValue("--grid-line").trim();
+      const wireCol = getComputedStyle(document.documentElement).getPropertyValue("--wire").trim();
+
+      if (showAxes) {
+        const g = Math.max(3, Math.ceil(baseRadius * 1.5));
+        const step = Math.max(0.5, Math.round((g / 4) * 2) / 2);
+        const yFloor = -baseRadius * 0.92;
+        for (let k = -g; k <= g; k += step) {
+          drawLine3D({ x: k, y: yFloor, z: -g }, { x: k, y: yFloor, z: g }, width, height, gridCol, 1);
+          drawLine3D({ x: -g, y: yFloor, z: k }, { x: g, y: yFloor, z: k }, width, height, gridCol, 1);
+        }
+        const ax = baseRadius * 1.45;
+        drawLine3D({ x: 0, y: 0, z: 0 }, { x: ax, y: 0, z: 0 }, width, height, "#ef4444", 2);
+        drawLine3D({ x: 0, y: 0, z: 0 }, { x: 0, y: ax, z: 0 }, width, height, "#22c55e", 2);
+        drawLine3D({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: ax }, width, height, "#3b82f6", 2);
+      }
+
+      const rgb = hexToRgb(shapeColor);
+      const lightDir = norm({ x: -0.45, y: 0.72, z: -0.58 });
+      const rimDir = norm({ x: 0.6, y: 0.25, z: 0.75 });
+      const projVerts = mesh.vertices.map((p) => transformPoint(add(p, objPos), width, height));
+      const drawFaces = [];
+
+      for (const face of mesh.faces) {
+        const p0 = projVerts[face[0]], p1 = projVerts[face[1]], p2 = projVerts[face[2]];
+        const e1 = { x: p1.vx - p0.vx, y: p1.vy - p0.vy, z: p1.vz - p0.vz };
+        const e2 = { x: p2.vx - p0.vx, y: p2.vy - p0.vy, z: p2.vz - p0.vz };
+        const n = norm(cross(e1, e2));
+        const viewVec = { x: -(p0.vx + p1.vx + p2.vx) / 3, y: -(p0.vy + p1.vy + p2.vy) / 3, z: -baseRadius * 3.8 / zoom - (p0.vz + p1.vz + p2.vz) / 3 };
+        if (shapeOpacity >= 0.99 && dot(n, viewVec) <= 0) continue;
+
+        const diff = Math.max(0, dot(n, lightDir));
+        const rim = Math.max(0, dot(n, rimDir)) * 0.22;
+        const spec = Math.pow(Math.max(0, dot(n, norm(add(lightDir, norm(viewVec))))), 18) * 0.28;
+        const shade = 0.30 + 0.68 * diff + rim;
+        drawFaces.push({ p0, p1, p2, avgZ: (p0.z + p1.z + p2.z) / 3, shade, spec });
+      }
+
+      drawFaces.sort((a, b) => b.avgZ - a.avgZ);
+
+      for (const f of drawFaces) {
+        const r = Math.min(255, Math.round(rgb.r * f.shade + 255 * f.spec));
+        const g = Math.min(255, Math.round(rgb.g * f.shade + 255 * f.spec));
+        const b = Math.min(255, Math.round(rgb.b * f.shade + 255 * f.spec));
+        ctx.beginPath();
+        ctx.moveTo(f.p0.x, f.p0.y);
+        ctx.lineTo(f.p1.x, f.p1.y);
+        ctx.lineTo(f.p2.x, f.p2.y);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${r},${g},${b},${shapeOpacity})`;
+        ctx.fill();
+        if (showWire) {
+          ctx.strokeStyle = wireCol;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+      }
+
+      hudPos.textContent = `Pos: (${objPos.x.toFixed(1)}, ${objPos.y.toFixed(1)}, ${objPos.z.toFixed(1)})`;
+      hudZoom.textContent = `Zoom: ${Math.round(zoom * 100)}%`;
+    }
+
+    function animate() {
+      if (targetYaw !== null && targetPitch !== null) {
+        yaw += (targetYaw - yaw) * 0.14;
+        pitch += (targetPitch - pitch) * 0.14;
+        if (Math.abs(targetYaw - yaw) < 0.004 && Math.abs(targetPitch - pitch) < 0.004) {
+          yaw = targetYaw; pitch = targetPitch;
+          targetYaw = null; targetPitch = null;
+        }
+      } else if (autoRotate && !dragging) {
+        yaw += 0.0055;
+      }
+      render();
+      requestAnimationFrame(animate);
+    }
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+      statusBadge.textContent = "Check inputs";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+    }
+
+    function getNumericValues() {
+      return SHAPE_META[currentShape].map((_, idx) => parseFloat(document.getElementById(`dim_${idx}`).value));
+    }
+
+    function renderInputs(shape) {
+      inputsContainer.innerHTML = "";
+      SHAPE_META[shape].forEach((field, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "field";
+
+        const top = document.createElement("div");
+        top.className = "field-top";
+        const label = document.createElement("label");
+        label.htmlFor = `dim_${idx}`;
+        label.textContent = field.name;
+
+        const input = document.createElement("input");
+        input.id = `dim_${idx}`;
+        input.type = "number";
+        input.step = "any";
+        input.min = "0.0001";
+        input.placeholder = field.placeholder;
+        input.value = field.default;
+
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "0.5";
+        slider.max = "12";
+        slider.step = "0.1";
+        slider.value = field.default;
+
+        const liveUpdate = () => {
+          const vals = getNumericValues();
+          if (vals.every((v) => Number.isFinite(v) && v > 0)) {
+            buildShapeMesh(currentShape, vals);
+            clearTimeout(solveTimer);
+            solveTimer = setTimeout(() => solveCurrentShape(true), 120);
+          }
+        };
+
+        slider.addEventListener("input", () => {
+          input.value = slider.value;
+          liveUpdate();
+        });
+        input.addEventListener("input", () => {
+          const v = parseFloat(input.value);
+          if (Number.isFinite(v) && v > 0) slider.value = Math.min(12, Math.max(0.5, v));
+          liveUpdate();
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") solveCurrentShape(false);
+        });
+
+        top.appendChild(label);
+        top.appendChild(input);
+        wrap.appendChild(top);
+        wrap.appendChild(slider);
+        inputsContainer.appendChild(wrap);
+      });
+    }
+
+    function selectShape(shape) {
+      currentShape = shape;
+      document.querySelectorAll(".shape-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.shape === shape);
+      });
+      renderInputs(shape);
+      clearError();
+      solveCurrentShape(false);
+    }
+
+    async function solveCurrentShape(keepColor = false) {
+      clearError();
+      const values = SHAPE_META[currentShape].map((_, idx) => document.getElementById(`dim_${idx}`).value.trim());
+      try {
+        const res = await fetch("/api/solve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ shape: currentShape, values }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Please check your inputs.");
+          return;
+        }
+        if (!keepColor) setColor(data.color);
+        document.getElementById("resShape").textContent = data.shape;
+        document.getElementById("resFormula").textContent = data.formula;
+        document.getElementById("resVolume").textContent = data.volume;
+        document.getElementById("resSurface").textContent = data.surface;
+        document.getElementById("resExample").textContent = data.example;
+        buildShapeMesh(data.shape, data.values);
+        statusBadge.textContent = `${data.shape} active`;
+      } catch {
+        showError("Could not reach server. Please ensure web_app.py is running.");
+      }
+    }
+
+    // Build shape buttons & color swatches
+    shapeNames.forEach((name) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "shape-btn";
+      btn.dataset.shape = name;
+      btn.innerHTML = `${SHAPE_ICONS[name] || ""}<span>${name}</span>`;
+      btn.addEventListener("click", () => selectShape(name));
+      shapeGrid.appendChild(btn);
+    });
+
+    PRESET_COLORS.forEach((hex) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "color-dot";
+      dot.dataset.color = hex;
+      dot.style.background = hex;
+      dot.title = hex;
+      dot.addEventListener("click", () => setColor(hex));
+      swatchList.appendChild(dot);
+    });
+
+    colorPicker.addEventListener("input", () => setColor(colorPicker.value));
+    opacitySlider.addEventListener("input", () => {
+      shapeOpacity = parseFloat(opacitySlider.value);
+      opacityLabel.textContent = `Opacity ${Math.round(shapeOpacity * 100)}%`;
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      themeBtn.textContent = next === "dark" ? "Light Mode" : "Dark Mode";
+    });
+
+    solveBtn.addEventListener("click", () => solveCurrentShape(true));
+    resetBtn.addEventListener("click", () => {
+      SHAPE_META[currentShape].forEach((_, idx) => { document.getElementById(`dim_${idx}`).value = ""; });
+      clearError();
+      statusBadge.textContent = "Inputs cleared";
+    });
+
+    toggleWire.addEventListener("click", () => { showWire = !showWire; toggleWire.classList.toggle("active", showWire); });
+    toggleAxes.addEventListener("click", () => { showAxes = !showAxes; toggleAxes.classList.toggle("active", showAxes); });
+    toggleAutoRotate.addEventListener("click", () => { autoRotate = !autoRotate; toggleAutoRotate.classList.toggle("active", autoRotate); });
+    recolorBtn.addEventListener("click", () => setColor(randomHex()));
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        autoRotate = false;
+        toggleAutoRotate.classList.remove("active");
+        const v = btn.dataset.view;
+        if (v === "iso") { targetYaw = -0.68; targetPitch = 0.44; }
+        else if (v === "front") { targetYaw = 0; targetPitch = 0; }
+        else if (v === "top") { targetYaw = 0; targetPitch = 1.44; }
+        else if (v === "side") { targetYaw = Math.PI / 2; targetPitch = 0; }
+      });
+    });
+
+    resetViewBtn.addEventListener("click", () => {
+      targetYaw = -0.68; targetPitch = 0.44; zoom = 1.0; panX = 0; panY = 0;
+      objPos = { x: 0, y: 0, z: 0 };
+    });
+
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("mousedown", (e) => {
+      canvas.focus(); dragging = true; targetYaw = null; targetPitch = null;
+      dragMode = e.button === 2 || e.shiftKey ? "pan" : "rotate";
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (dragMode === "rotate") {
+        yaw += dx * 0.008;
+        pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * 0.008));
+      } else { panX += dx; panY += dy; }
+    });
+    window.addEventListener("mouseup", () => { dragging = false; });
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoom = Math.max(0.35, Math.min(3.5, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    }, { passive: false });
+
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      const k = e.key.toLowerCase();
+      const step = Math.max(0.05, baseRadius * 0.08) * (e.shiftKey ? 3 : 1);
+      if (k === "a" || k === "arrowleft") { objPos.x -= step; e.preventDefault(); }
+      else if (k === "d" || k === "arrowright") { objPos.x += step; e.preventDefault(); }
+      else if (k === "r") { objPos.y += step; }
+      else if (k === "f") { objPos.y -= step; }
+      else if (k === "w" || k === "arrowup") { objPos.z += step; e.preventDefault(); }
+      else if (k === "s" || k === "arrowdown") { objPos.z -= step; e.preventDefault(); }
+      else if (k === " ") { objPos = { x: 0, y: 0, z: 0 }; e.preventDefault(); }
+    });
+
+    setColor("#3b82f6");
+    selectShape("Cube");
+    animate();
+  </script>
+</body>
+</html>
